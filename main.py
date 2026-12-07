@@ -2,6 +2,8 @@ import json as J,os,sys,urllib.request as U
 E=os.environ.get("MAKEFUN_ENV_URL")or sys.exit("no env")
 F="abcdefgh"
 D=(9,7,-7,-9)
+J=[[(i+d,i+2*d)for d in D if 0<=i+2*d<64 and abs((i+2*d)%8-i%8)==2]for i in range(64)]
+V=[[i+d for d in D if 0<=i+d<64 and abs((i+d)%8-i%8)==1]for i in range(64)]
 BU=[4000]
 N=[0]
 T={}
@@ -12,14 +14,12 @@ def ps(p):
  b=[0]*64;s=p.split()[0]
  for k,c in enumerate(s):
   r=k//4;f=(k%4)*2+r%2
-  b[r*8+f]={'b':1,'B':2,'w':-1,'W':-2}.get(c,0)
+  b[r*8+f]=[1,2,-1,-2,0]["bBwW".find(c)]
  return b
 def jp(b,i,p,ph,cp,ac):
- for d in D:
-  if p==1 and d<0:continue
-  if p==-1 and d>0:continue
-  m=i+d;n=i+2*d
-  if 0<=n<64 and abs(n%8-i%8)==2 and b[m]*p<0 and not b[n]:
+ for m,n in J[i]:
+  if(p==1 and n<i)or(p==-1 and n>i):continue
+  if b[m]*p<0 and not b[n]:
    q=b[m];b[m]=0;b[i]=0;b[n]=p
    if(p==1 and n>55)or(p==-1 and n<8):ac.append((ph+(n,),cp+(m,)))
    else:
@@ -34,11 +34,9 @@ def gn(b,sd):
  m=[]
  for i,p in enumerate(b):
   if p*sd>0:
-   for d in D:
-    if p==1 and d<0:continue
-    if p==-1 and d>0:continue
-    n=i+d
-    if 0<=n<64 and abs(n%8-i%8)==1 and not b[n]:m.append(((i,n),()))
+   for n in V[i]:
+    if(p==1 and n<i)or(p==-1 and n>i):continue
+    if not b[n]:m.append(((i,n),()))
  return m
 def do(b,mv):
  ph,cp=mv;p=b[ph[0]];u=(ph[0],ph[-1],p,tuple((c,b[c])for c in cp));b[ph[0]]=0
@@ -56,8 +54,7 @@ def ev(b,sd):
    n+=1;r=i//8;f=i%8
    if p==1:s+=100+6*r+(6 if r==0 else 0)+(2 if 2<=f<=5 else 0)
    elif p==-1:s-=100+6*(7-r)+(6 if r==7 else 0)+(2 if 2<=f<=5 else 0)
-   elif p==2:s+=275+10-abs(f-3)-abs(r-3)
-   else:s-=275+10-abs(f-3)-abs(r-3)
+   else:s+=(275+10-abs(f-3)-abs(r-3))*(1 if p==2 else-1)
  s+=s*(24-n)//48
  s+=5*sd
  return s*sd
@@ -78,7 +75,7 @@ def S(b,sd,d,a,be,pl):
  def ky(m):
   ph,cc=m
   if m==tm:return-99999
-  v=-sum(300 if abs(b[c])>1 else 100 for c in cc)
+  v=-len(cc)*100
   if(b[ph[0]]==1 and ph[-1]>55)or(b[ph[0]]==-1 and ph[-1]<8):v-=50
   return v-H.get((ph[0],ph[-1]),0)
  ms.sort(key=ky)
@@ -97,7 +94,6 @@ def ch(b,sd,lg):
  ms=gn(b,sd)
  ss=[''.join(nm(i)for i in ph)for ph,_ in ms]
  if set(ss)!=set(lg):
-  print("GEN MISMATCH",ss,lg,file=sys.stderr)
   ms=[]
   for s in lg:
    ph=tuple((ord(s[i])-97)+(int(s[i+1])-1)*8 for i in range(0,len(s),2))
@@ -106,8 +102,8 @@ def ch(b,sd,lg):
     if abs(ph[j]//8-ph[j+1]//8)==2:cc.append((ph[j]+ph[j+1])//2)
    ms.append((ph,tuple(cc)))
  if len(ms)==1:return ms[0]
- if len(T)>100000:T.clear()
- BU[0]=8800-200*sum(1 for p in b if p)
+ if len(T)>1e5:T.clear()
+ BU[0]=11000-250*sum(map(bool,b))
  N[0]=0;bs=ms[0]
  for d in range(1,30):
   try:
@@ -141,4 +137,4 @@ if __name__=="__main__":
      g=post("/resign",{"game":g["game"]})or{}
      break
    g=h
-  print(f"game {g.get('game')}: {g.get('outcome')} by {g.get('reason')}",file=sys.stderr)
+  print(g,file=sys.stderr)
