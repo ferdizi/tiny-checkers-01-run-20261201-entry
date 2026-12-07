@@ -2,7 +2,7 @@ import json as J,os,sys,urllib.request as U
 E=os.environ.get("MAKEFUN_ENV_URL")or sys.exit("no env")
 F="abcdefgh"
 D=(9,7,-7,-9)
-J=[[(i+d,i+2*d)for d in D if 0<=i+2*d<64 and abs((i+2*d)%8-i%8)==2]for i in range(64)]
+P=[[(i+d,i+2*d)for d in D if 0<=i+2*d<64 and abs((i+2*d)%8-i%8)==2]for i in range(64)]
 V=[[i+d for d in D if 0<=i+d<64 and abs((i+d)%8-i%8)==1]for i in range(64)]
 BU=[4000]
 N=[0]
@@ -17,7 +17,7 @@ def ps(p):
   b[r*8+f]=[1,2,-1,-2,0]["bBwW".find(c)]
  return b
 def jp(b,i,p,ph,cp,ac):
- for m,n in J[i]:
+ for m,n in P[i]:
   if(p==1 and n<i)or(p==-1 and n>i):continue
   if b[m]*p<0 and not b[n]:
    q=b[m];b[m]=0;b[i]=0;b[n]=p
